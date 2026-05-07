@@ -15,6 +15,84 @@ The Mail Send API returns `202 Accepted` (queued) — it does NOT confirm delive
 
 **Enable:** SendGrid Console > Settings > Mail Settings > Event Notification
 
+**5-minute test path:** run a local webhook handler, expose it with a tunnel, paste the public URL into SendGrid, then send the sample `curl` payload below. SendGrid Event Webhooks always POST a JSON array, even when there is only one event.
+
+Use this webhook URL format in SendGrid:
+
+```text
+https://YOUR-PUBLIC-DOMAIN/sendgrid/webhook
+```
+
+If you are testing locally, tunnel your local server and copy the tunnel URL:
+
+```bash
+# Terminal 1: start your app on port 3000 or 5000
+# Terminal 2: expose it publicly
+ngrok http 3000  # Express example
+# or
+ngrok http 5000  # Flask example
+
+# Copy the HTTPS forwarding URL, then append /sendgrid/webhook:
+# https://abc123.ngrok-free.app/sendgrid/webhook
+```
+
+Desktop and web clients may render this skill differently. Treat the copyable URL, test payload, and handler examples in this file as the canonical setup flow.
+
+---
+
+## Quickstart: Send A Test Event
+
+1. Create a POST route at `/sendgrid/webhook`.
+2. Make the route parse JSON arrays.
+3. Return any `2xx` response after receiving the batch.
+4. Expose the route with a public HTTPS URL.
+5. Paste the full URL into SendGrid Console > Settings > Mail Settings > Event Notification.
+6. Send this test request:
+
+```bash
+WEBHOOK_URL="https://YOUR-PUBLIC-DOMAIN/sendgrid/webhook"
+
+curl -i -X POST "$WEBHOOK_URL" \
+  -H "Content-Type: application/json" \
+  -d '[
+    {
+      "email": "alice@example.com",
+      "timestamp": 1715698800,
+      "smtp-id": "<sendgrid-test-123@example.com>",
+      "event": "processed",
+      "category": ["test"],
+      "sg_event_id": "processed-test-event-001",
+      "sg_message_id": "sendgrid-test-message-001"
+    },
+    {
+      "email": "alice@example.com",
+      "timestamp": 1715698815,
+      "event": "delivered",
+      "response": "250 2.0.0 OK",
+      "sg_event_id": "delivered-test-event-001",
+      "sg_message_id": "sendgrid-test-message-001"
+    },
+    {
+      "email": "bob@example.com",
+      "timestamp": 1715698820,
+      "event": "bounce",
+      "type": "bounce",
+      "status": "5.1.1",
+      "reason": "550 5.1.1 The email account does not exist",
+      "sg_event_id": "bounce-test-event-001",
+      "sg_message_id": "sendgrid-test-message-002"
+    }
+  ]'
+```
+
+Expected result:
+
+```text
+HTTP 200, 202, or another 2xx status
+```
+
+Your app logs should show `processed`, `delivered`, and `bounce` events. If you receive `400`, verify that the request body is a JSON array and that your JSON parser accepts `application/json`.
+
 ---
 
 ## Event Types
@@ -53,7 +131,10 @@ app = Flask(__name__)
 
 @app.route("/sendgrid/webhook", methods=["POST"])
 def handle_events():
-    events = request.get_json()  # Always an array
+    events = request.get_json(force=True)  # Always an array
+    if not isinstance(events, list):
+        return {"error": "SendGrid Event Webhook payload must be a JSON array"}, 400
+
     for event in events:
         email = event.get("email")
         event_type = event.get("event")
@@ -68,12 +149,24 @@ def handle_events():
         elif event_type == "spamreport":
             print(f"Spam report: {email}")
     return "", 200  # Must return 2xx to acknowledge
+
+if __name__ == "__main__":
+    app.run(port=5000)
 ```
 
 **Node.js (Express)**
 ```javascript
-app.post("/sendgrid/webhook", express.json(), (req, res) => {
+const express = require("express");
+const app = express();
+
+app.use(express.json());
+
+app.post("/sendgrid/webhook", (req, res) => {
     const events = req.body; // Always an array
+    if (!Array.isArray(events)) {
+        return res.status(400).json({ error: "SendGrid Event Webhook payload must be a JSON array" });
+    }
+
     for (const event of events) {
         switch (event.event) {
             case "bounce":
@@ -88,6 +181,10 @@ app.post("/sendgrid/webhook", express.json(), (req, res) => {
         }
     }
     res.status(200).send();
+});
+
+app.listen(3000, () => {
+    console.log("SendGrid webhook listening on http://localhost:3000/sendgrid/webhook");
 });
 ```
 

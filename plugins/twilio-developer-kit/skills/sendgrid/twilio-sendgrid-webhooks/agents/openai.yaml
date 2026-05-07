@@ -1,6 +1,21 @@
 interface:
-  display_name: "twilio-sendgrid-webhooks"
-  short_description: "Twilio skill guidance for twilio-sendgrid-webhooks"
+  display_name: "SendGrid Event Webhooks"
+  displayName: "SendGrid Event Webhooks"
+  short_description: "Copy a webhook URL, run a local handler, and send a SendGrid test event in 5 minutes."
+  shortDescription: "Copy a webhook URL, run a local handler, and send a SendGrid test event in 5 minutes."
+  long_description: "Step-by-step SendGrid Event Webhook setup with a copyable webhook URL format, local tunnel instructions, complete test payload, Flask and Express handlers, event type reference, retry behavior, and production signature verification guidance."
+  longDescription: "Step-by-step SendGrid Event Webhook setup with a copyable webhook URL format, local tunnel instructions, complete test payload, Flask and Express handlers, event type reference, retry behavior, and production signature verification guidance."
   icon_small: "../../../assets/logo.svg"
+  iconSmall: "../../../assets/logo.svg"
   icon_large: "../../../assets/logo.svg"
+  iconLarge: "../../../assets/logo.svg"
   brand_color: "#F22F46"
+  brandColor: "#F22F46"
+  default_prompts:
+    - "Give me a copy-paste SendGrid webhook test for my app"
+    - "Build a SendGrid Event Webhook handler in Express"
+    - "Build a SendGrid Event Webhook handler in Flask"
+  defaultPrompts:
+    - "Give me a copy-paste SendGrid webhook test for my app"
+    - "Build a SendGrid Event Webhook handler in Express"
+    - "Build a SendGrid Event Webhook handler in Flask"
